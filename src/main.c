@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/types.h>
 #include <unistd.h>
 #include "tcp.h"
 
@@ -52,9 +53,18 @@ int main() {
     return 1;
   }
 
+  char buffer[1024];
   const char *response = "+PONG\r\n";
 
-  tcp_send(client_fd, response);
+  while (1) {
+      ssize_t bytes_read = recv(client_fd, buffer, sizeof(buffer), 0);
+
+      if (bytes_read <= 0) {
+          break;
+      }
+
+      tcp_send(client_fd, response);
+  }
 
   close(server_fd);
 
