@@ -7,6 +7,8 @@
 #include <errno.h>
 #include <unistd.h>
 
+
+
 int main() {
 	// Disable output buffering
 	setbuf(stdout, NULL);
@@ -32,10 +34,11 @@ int main() {
 		return 1;
 	}
 
-	struct sockaddr_in serv_addr = { .sin_family = AF_INET ,
-									 .sin_port = htons(6379),
-									 .sin_addr = { htonl(INADDR_ANY) },
-									};
+	struct sockaddr_in serv_addr = {
+	    .sin_family = AF_INET ,
+		.sin_port = htons(6379),
+		.sin_addr = { htonl(INADDR_ANY) },
+	};
 
 	if (bind(server_fd, (struct sockaddr *) &serv_addr, sizeof(serv_addr)) != 0) {
 		printf("Bind failed: %s \n", strerror(errno));
@@ -51,8 +54,11 @@ int main() {
 	printf("Waiting for a client to connect...\n");
 	client_addr_len = sizeof(client_addr);
 
-	accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
-	printf("Client connected\n");
+	int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, &client_addr_len);
+
+	const char *response = "+PONG\r\n";
+
+	send(client_fd, response, strlen(response), 0);
 
 	close(server_fd);
 
