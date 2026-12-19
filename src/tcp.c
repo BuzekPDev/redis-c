@@ -62,7 +62,7 @@ int tcp_accept(int server_fd, struct sockaddr *client_address, socklen_t client_
 }
 
 int tcp_send(int client_fd, const char *response) {
-    if (send(client_fd, response, strlen(response), 0)) {
+    if (send(client_fd, response, strlen(response), 0) == -1) {
         printf("Send failed: %s \n", strerror(errno));
         return 1;
     }
