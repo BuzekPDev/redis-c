@@ -4,6 +4,7 @@
 #include "tcp.h"
 #include <asm-generic/errno.h>
 #include <asm-generic/socket.h>
+#include <errno.h>
 #include <netinet/in.h>
 #include <netinet/ip.h>
 #include <stdio.h>
@@ -18,8 +19,6 @@ void disable_output_buffering() {
   setbuf(stdout, NULL);
   setbuf(stderr, NULL);
 }
-
-const char *response = "+PONG\r\n";
 
 void print_string(RespMessage *msg) {
     printf(
@@ -43,27 +42,27 @@ void print_array(RespMessage *msg) {
 }
 
 int handleClient(RedevConnection *conn) {
-    const char res[9] = "response";
-
-    send(
-        conn->fd,
-        res,
-        strlen(res),
-        0
-    );
-
     char buff[256];
     int bufflen = 0;
+    ssize_t bytes_read = recv(conn->fd, buff, sizeof(buff) - 1, 0);
 
-    while (1) {
-        ssize_t bytes_read = recv(conn->fd, &buff, 256, MSG_DONTWAIT);
-        if (bytes_read <= 0) break;
-        bufflen += bytes_read;
+    if (bytes_read == 0) {
+        // Client closed the connection cleanly
+        close(conn->fd);
+        conn->should_delete = 1;
+        return 0;
+    }
+    if (bytes_read < 0) {
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            return 0; // Nothing to read right now
+        }
+        perror("recv");
+        close(conn->fd);
+        conn->should_delete = 1;
+        return -1;
     }
 
-    buff[bufflen] = '\0';
-
-    printf("buffer: %s\n\n", buff);
+    buff[bytes_read] = '\0';
 
     ParseState state = {
         .str = buff,
@@ -72,20 +71,22 @@ int handleClient(RedevConnection *conn) {
 
     RespMessage msg = resp_decode(&state);
 
-    if (msg.type == RESP_ARRAY) {
-        print_array(&msg);
-    } else {
-        print_string(&msg);
-    }
+    // if (msg.type == RESP_ARRAY) {
+    //     print_array(&msg);
+    // } else {
+    //     print_string(&msg);
+    // }
 
-    char *response = handle_instruction(&msg);
+    char *response = resp_execute(&msg);
+
+    // printf("%s", response);
 
     send(conn->fd, response, strlen(response), 0);
 
-    shutdown(conn->fd, SHUT_WR);
-    close(conn->fd);
+    // shutdown(conn->fd, SHUT_WR);
+    // close(conn->fd);
 
-    conn->should_delete = 1;
+    // conn->should_delete = 1;
 
     return 0;
 }
@@ -99,16 +100,19 @@ int handleServer(RedevConnection *conn) {
     );
 
     if (client_fd == -1) {
+        printf("Client connection failed\n");
         return 1;
     }
 
     struct epoll_event event = create_redev_connection(
         client_fd,
         handleClient,
-        EPOLLOUT
+        EPOLLIN
     );
 
     redev_register(client_fd, &event);
+
+    printf("Client connected successfully\n");
 
     return 0;
 }
@@ -152,6 +156,8 @@ int main() {
       handleServer,
       EPOLLIN
   );
+
+  redev_register(server_fd, &event);
 
   redev_poll();
 

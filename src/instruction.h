@@ -4,15 +4,30 @@
 #include "resp.h"
 
 typedef enum {
-    RESP_INSTR_PING, RESP_INSTR_ECHO
-} RespInstructions;
+    RESP_INSTR_PING, RESP_INSTR_ECHO,
 
-RespInstructions match_instruction(RespMessage *msg);
+    RESP_INVALID_INSTR,
+} RespInstructionType;
 
-char *handle_instruction(RespMessage *msg);
-char *ping(RespMessage *msg);
-char *echo(RespMessage *msg);
-char *handle_instruction(RespMessage *msg);
-// char *ping(RespMessage *msg) {}
+struct RespInstruction;
+typedef void RespInstructionHandler(struct RespInstruction instr);
+
+typedef struct RespInstruction {
+    RespInstructionType type;
+    RespInstructionHandler *handle;
+} RespInstruction;
+
+typedef struct {
+    char *response;
+    RespMessage current_msg;
+} RespExecutionState;
+
+RespInstructionType match_instruction(RespExecutionState *state);
+
+char *handle_instruction(RespExecutionState *state);
+char *ping(RespExecutionState *state);
+char *echo(RespExecutionState *state);
+char *handle_instruction(RespExecutionState *state);
+char *resp_execute(RespMessage *msg);
 
 #endif

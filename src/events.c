@@ -54,8 +54,6 @@ int redev_poll() {
             -1
         );
 
-        printf("Wow\n");
-
         for (int i = 0; i < evcount; i++) {
             RedevConnection *redevConn = events[i].data.ptr;
             redevConn->handle(redevConn);
