@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+// AI GENERATED LOGIC ATM, WILL REFACTOR LATER WHEN I HAVE A BETTER IDEA ABOUT HOW IT SHOULD WORK
+
 static bool msg_is_cmd(const RespMessage *msg, const char *cmd) {
     if (!msg) return false;
     if (msg->type != RESP_SSTRING && msg->type != RESP_BSTRING) return false;
