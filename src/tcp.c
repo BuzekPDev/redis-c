@@ -1,5 +1,4 @@
 #include "tcp.h"
-#include "message.h"
 #include <asm-generic/socket.h>
 #include <errno.h>
 #include <netinet/in.h>
@@ -28,7 +27,7 @@ int bind_socket_address(int server_fd, struct sockaddr *server_address) {
 }
 
 int tcp_open(struct sockaddr *server_address, int max_connections) {
-   	int server_fd = socket(AF_INET, SOCK_STREAM, 0);
+   	int server_fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0);
 
    	if (server_fd == -1) {
 		printf("Socket creation failed: %s...\n", strerror(errno));
@@ -50,11 +49,6 @@ int tcp_open(struct sockaddr *server_address, int max_connections) {
 
     return server_fd;
 }
-
-int tcp_poll(int server_fd, struct msgqueue *queue) {
-
-}
-
 
 int tcp_accept(int server_fd, struct sockaddr *client_address, socklen_t client_address_length) {
     int client_fd = accept(server_fd, client_address, &client_address_length);
