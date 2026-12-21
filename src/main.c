@@ -21,6 +21,27 @@ void disable_output_buffering() {
 
 const char *response = "+PONG\r\n";
 
+void print_string(RespMessage *msg) {
+    printf(
+        "Message\n  .type: \"%d\"\n  .status: \"%d\"\n  .as\n   .string\n    .value: \"%s\"\n    .length: %d\n",
+        msg->type,
+        msg->status,
+        msg->as.string.value,
+        msg->as.string.length
+    );
+}
+
+void print_array(RespMessage *msg) {
+    printf("Message\n  .type: \"%d\"\n  .as\n   .array\n    .items: [\n", msg->type);
+    for (int i = 0; i < msg->as.array.count; i++) {
+        printf("    ");
+        print_string(&msg->as.array.items[i]);
+    }
+    printf("    ]\n");
+    printf("    .count: %d\n", msg->as.array.count);
+    printf("    .status: %d\n", msg->status);
+}
+
 int handleClient(RedevConnection *conn) {
     const char res[9] = "response";
 
@@ -42,12 +63,21 @@ int handleClient(RedevConnection *conn) {
 
     buff[bufflen] = '\0';
 
+    printf("buffer: %s\n\n", buff);
+
     ParseState state = {
         .str = buff,
         .cursor = 0
     };
 
     RespMessage msg = resp_decode(&state);
+
+    if (msg.type == RESP_ARRAY) {
+        print_array(&msg);
+    } else {
+        print_string(&msg);
+    }
+
     char *response = handle_instruction(&msg);
 
     send(conn->fd, response, strlen(response), 0);
