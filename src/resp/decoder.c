@@ -4,39 +4,6 @@
 #include <string.h>
 #include "../utils/string.h"
 
-string slice(string str, size_t start, size_t end) {
-    string buff = malloc(end - start + 1);
-
-    int len = strlen(str);
-
-    for (int i = start; i < end; i++) {
-        if (i < 0) continue;
-        if (i > len - 1) break;
-
-        buff[i - start] = str[i];
-    }
-
-    buff[end - start] = '\0';
-
-    return buff;
-}
-
-string take(string str, size_t bytes) {
-    string buff = malloc(bytes + 1);
-    int len = strlen(str);
-
-    for (int i = 0; i < bytes; i++) {
-        if (i > len-1) break;
-
-        buff[i] = str[i];
-    }
-
-    buff[bytes] = '\0';
-
-    return buff;
-}
-
-
 RespMessage err_msg(string errmsg) {
     return (RespMessage) {
         .type = RESP_SIMPLE_ERROR,
@@ -301,62 +268,4 @@ RespMessage resp_decode(RespInput *input) {
     }
 
     return err_msg("INVALID_CATEGORY");
-}
-
-void print_msg(RespMessage *msg, int depth) {
-    string spaces = malloc(depth);
-
-    for (int i = 0; i < (depth*7)+2; i++) {
-        spaces[i] = ' ';
-    }
-
-    spaces[depth*7+2] = '\0';
-
-    printf("%s{\n", spaces);
-    printf("%s  type: %d,\n", spaces, msg->type);
-    printf("%s  category: %d,\n", spaces, msg->category);
-    printf("%s  data: {\n", spaces);
-
-    switch (msg->type) {
-        case RESP_SIMPLE_STRING:
-        case RESP_SIMPLE_ERROR:
-        case RESP_BULK_STRING:
-        case RESP_NULL_BULK_STRING:
-            printf("%s    blob: {\n", spaces);
-            printf("%s      data: %s,\n", spaces, msg->data.blob.data);
-            printf("%s      size: %d\n", spaces, msg->data.blob.size);
-            printf("%s    }\n", spaces);
-
-            break;
-        case RESP_ARRAY:
-            printf("%s    array: {\n", spaces);
-            printf("%s      items: [\n", spaces);
-
-            for (int i = 0; i < msg->data.array.length; i++) {
-                print_msg(&msg->data.array.items[i], depth+1);
-            }
-
-            printf("%s      ],\n", spaces);
-            printf("%s      length: %d\n", spaces, msg->data.array.length);
-            printf("%s    }\n", spaces);
-            break;
-        default:
-            break;
-    }
-
-    printf("%s  }\n", spaces);
-    printf("%s}\n", spaces);
-}
-
-int main() {
-    const string simple_string = "+PING\r\n";
-    const string bulk_string = "$4\r\nPING\r\n";
-    const string array = "*3\r\n$4\r\nPING\r\n+PONG\r\n*2\r\n*1\r\n+NESTED MESSAGE\r\n$18\r\nNESTED BULK STRING\r\n";
-
-    RespInput input = resp_input(array);
-    RespMessage msg = resp_decode(&input);
-
-    print_msg(&msg, 0);
-
-    return 0;
 }
