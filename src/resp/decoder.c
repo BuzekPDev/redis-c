@@ -3,9 +3,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../utils/string.h"
+#include "resp-types.h"
 
-RespMessage err_msg(string errmsg) {
-    return (RespMessage) {
+Message err_msg(string errmsg) {
+    return (Message) {
         .type = RESP_SIMPLE_ERROR,
         .category = RESP_SIMPLE,
         .data.blob = {
@@ -36,7 +37,7 @@ int match_type(char c) {
     return RESP_SYNTAX_ERR;
 }
 
-string take_bytes(RespInput *input, int bytes) {
+string take_bytes(Input *input, int bytes) {
     string buff = malloc(bytes + 1);
 
     // underflow
@@ -71,7 +72,7 @@ string take_bytes(RespInput *input, int bytes) {
     return buff;
 }
 
-string take_line(RespInput *input) {
+string take_line(Input *input) {
     for (int i = 0; i < input->length ;i++) {
         // null ptr
         if (input->str == NULL) {
@@ -114,14 +115,14 @@ int parse_length(string str) {
     return atoi(digits);
 }
 
-RespInput resp_input(string str) {
-    return (RespInput) {
+Input resp_input(string str) {
+    return (Input) {
         .length = strlen(str),
         .str = str
     };
 }
 
-RespMessage decode_simple(RespInput *input) {
+Message decode_simple(Input *input) {
     string line = take_line(input);
 
     // invalid line
@@ -139,7 +140,7 @@ RespMessage decode_simple(RespInput *input) {
     // increment ptr
     line++;
 
-    RespMessage msg = {
+    Message msg = {
         .category = RESP_SIMPLE,
         .type = RESP_SIMPLE_STRING,
         .data.blob.data = line,
@@ -149,7 +150,7 @@ RespMessage decode_simple(RespInput *input) {
     return msg;
 }
 
-RespMessage decode_bulk(RespInput *input) {
+Message decode_bulk(Input *input) {
     string len_line = take_line(input);
 
     // invalid line
@@ -188,7 +189,7 @@ RespMessage decode_bulk(RespInput *input) {
     // take 2 bytes (crlf)
     take_bytes(input, 2);
 
-    RespMessage msg = {
+    Message msg = {
         .category = RESP_BULK,
         .type = type,
         .data.blob = {
@@ -201,14 +202,14 @@ RespMessage decode_bulk(RespInput *input) {
 }
 
 
-RespMessage decode_array(RespInput *input, int length) {
-    RespMessage *items = malloc(sizeof(RespMessage) * length);
+Message decode_array(Input *input, int length) {
+    Message *items = malloc(sizeof(Message) * length);
 
     for (int i = 0; i < length; i++) {
         items[i] = resp_decode(input);
     }
 
-    return (RespMessage) {
+    return (Message) {
         .category = RESP_AGGREGATE,
         .type = RESP_ARRAY,
         .data.array = {
@@ -218,7 +219,7 @@ RespMessage decode_array(RespInput *input, int length) {
     };
 }
 
-RespMessage decode_aggregate(RespInput *input) {
+Message decode_aggregate(Input *input) {
     string len_line = take_line(input);
 
     // invalid line
@@ -246,7 +247,7 @@ RespMessage decode_aggregate(RespInput *input) {
     return err_msg("UNIMPLEMENTED_TYPE");
 }
 
-RespMessage resp_decode(RespInput *input) {
+Message resp_decode(Input *input) {
 
     if (input->length <= 0) {
         return err_msg("INVALID_INPUT_LENGTH");

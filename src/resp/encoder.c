@@ -1,9 +1,9 @@
 #include "encoder.h"
-#include "types.h"
+#include "resp-types.h"
 #include <stdio.h>
 #include <string.h>
 
-string type_signature(RespDataType type) {
+string type_signature(DataType type) {
     switch (type) {
         case RESP_SIMPLE_STRING:                return "+";
         case RESP_SIMPLE_ERROR:                 return "-";
@@ -20,7 +20,7 @@ string to_line(string str) {
     return strcat(str, "\r\n\0");
 }
 
-string encode_simple(RespMessage *msg) {
+string encode_simple(Message *msg) {
     // type sig + crlf + blob size
     string encoded = malloc(1 + 2 + msg->data.blob.size + 1);
 
@@ -36,7 +36,7 @@ string encode_simple(RespMessage *msg) {
     return to_line(encoded);
 }
 
-string encode_bulk(RespMessage *msg) {
+string encode_bulk(Message *msg) {
     // type sig + crlf + blob size
     string encoded = malloc(1 + 2 + msg->data.blob.size + 1);
 
@@ -52,7 +52,7 @@ string encode_bulk(RespMessage *msg) {
     return to_line(encoded);
 }
 
-string encode_aggregate(RespMessage *msg) {
+string encode_aggregate(Message *msg) {
     // type sig + crlf + blob size
     string encoded = malloc(1 + 2 + msg->data.blob.size + 1);
 
@@ -72,7 +72,7 @@ string encode_aggregate(RespMessage *msg) {
     return encoded;
 }
 
-string resp_encode(RespMessage *msg) {
+string resp_encode(Message *msg) {
 
     switch (msg->category) {
         case RESP_SIMPLE:           return encode_simple(msg);

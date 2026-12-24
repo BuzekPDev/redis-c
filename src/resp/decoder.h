@@ -3,7 +3,7 @@
 
 #include "../utils/string.h"
 #include <string.h>
-#include "types.h"
+#include "resp-types.h"
 
 typedef enum {
     RESP_SYNTAX_ERR = -2,
@@ -13,24 +13,26 @@ typedef enum {
 typedef struct {
     string str;
     int length;
-} RespInput;
+} Input;
 
 int match_category(char c);
 int match_type(char c);
 
-int parse_len(RespInput *input);
-string take_line(RespInput *input);
-string take_bytes(RespInput *input, int bytes);
+int parse_len(Input *input);
+string take_line(Input *input);
+string take_bytes(Input *input, int bytes);
 int parse_length(string line);
 
-RespInput resp_input(string str);
+Input resp_input(string str);
 
-RespMessage resp_decode(RespInput *input);
+Message resp_decode(Input *input);
 
-RespMessage decode_simple(RespInput *input);
-RespMessage decode_bulk(RespInput *input);
-RespMessage decode_aggregate(RespInput *input);
+Message decode_simple(Input *input);
+Message decode_bulk(Input *input);
+Message decode_aggregate(Input *input);
 
-RespMessage resp_decode(RespInput *input);
+Message resp_decode(Input *input);
+
+Message decode_incoming(Input *input);
 
 #endif

@@ -1,6 +1,8 @@
 #ifndef RESP_TYPES_H
 #define RESP_TYPES_H
 
+#include "../utils/string.h"
+
 typedef enum {
     RESP_SIMPLE_STRING,
     RESP_SIMPLE_ERROR,
@@ -8,33 +10,39 @@ typedef enum {
     RESP_BULK_STRING,
     RESP_NULL_BULK_STRING,
     RESP_ARRAY
-} RespDataType;
+} DataType;
 
 typedef enum {
     RESP_SIMPLE,
     RESP_BULK,
     RESP_AGGREGATE
-} RespDataCategory;
+} DataCategory;
 
-typedef struct RespMessage RespMessage;
+typedef struct Message Message;
 
 typedef struct {
-    RespMessage *items;
+    Message *items;
     int length;
 } RespArray;
 
 typedef struct {
-    char *data;
+    string data;
     int size;
 } RespBlob;
 
-typedef struct RespMessage {
-    RespDataType type;
-    RespDataCategory category;
+typedef struct Message {
+    DataType type;
+    DataCategory category;
     union {
         RespArray array;
         RespBlob blob;
     } data;
-} RespMessage;
+} Message;
+
+typedef struct {
+    int length;
+    RespBlob *items;
+    string error;
+} IncomingMessage;
 
 #endif

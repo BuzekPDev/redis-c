@@ -2,18 +2,18 @@
 #define RESP_ENCODER_H
 
 #include "../utils/string.h"
-#include "types.h"
+#include "resp-types.h"
 
-string type_signature(RespDataType type);
+string type_signature(DataType type);
 
 string to_line(string str);
 
-string resp_encode(RespMessage *msg);
+string resp_encode(Message *msg);
 
-string encode_simple(RespMessage *msg);
-string encode_bulk(RespMessage *msg);
-string encode_aggregate(RespMessage *msg);
+string encode_simple(Message *msg);
+string encode_bulk(Message *msg);
+string encode_aggregate(Message *msg);
 
-string resp_encode(RespMessage *msg);
+string resp_encode(Message *msg);
 
 #endif
