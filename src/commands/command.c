@@ -1,8 +1,9 @@
 #include "command.h"
 #include "command-types.h"
+#include <stdio.h>
 #include <string.h>
 
-CommandDefinition commands[2];
+CommandDefinition commands[4];
 int command_count = 0;
 
 void define_command(string name, CommandType type, int arity, Argument *arguments, CommandHandler *handler) {
@@ -87,7 +88,7 @@ Command command(IncomingMessage *msg) {
         }
     }
 
-    Argument *args = malloc(msg->length - 1);
+    Argument *args = malloc(sizeof(Argument) * msg->length - 1);
 
     for (int i = 0; i < msg->length - 1; i++) {
         args[i] = value(msg->items[i].data); //msg->items[i].data;
