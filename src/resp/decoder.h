@@ -1,5 +1,5 @@
-#ifndef RESP_DECODE_H
-#define RESP_DECODE_H
+#ifndef RESP_DECODER_H
+#define RESP_DECODER_H
 
 #include "../utils/string.h"
 #include <string.h>
