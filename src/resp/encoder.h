@@ -8,12 +8,12 @@ string type_signature(DataType type);
 
 string to_line(string str);
 
-string resp_encode(Message *msg);
+string resp_encode(OutgoingMessage *msg);
 
-string encode_simple(Message *msg);
-string encode_bulk(Message *msg);
-string encode_aggregate(Message *msg);
+string encode_simple(OutgoingMessage *msg);
+string encode_bulk(OutgoingMessage *msg);
+string encode_aggregate(OutgoingMessage *msg);
 
-string resp_encode(Message *msg);
+string resp_encode(OutgoingMessage *msg);
 
 #endif

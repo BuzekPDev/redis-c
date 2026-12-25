@@ -18,10 +18,10 @@ typedef enum {
     RESP_AGGREGATE
 } DataCategory;
 
-typedef struct Message Message;
+typedef struct OutgoingMessage OutgoingMessage;
 
 typedef struct {
-    Message *items;
+    OutgoingMessage *items;
     int length;
 } RespArray;
 
@@ -30,14 +30,14 @@ typedef struct {
     int size;
 } RespBlob;
 
-typedef struct Message {
+typedef struct OutgoingMessage {
     DataType type;
     DataCategory category;
     union {
         RespArray array;
         RespBlob blob;
     } data;
-} Message;
+} OutgoingMessage;
 
 typedef struct {
     int length;

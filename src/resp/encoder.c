@@ -20,7 +20,7 @@ string to_line(string str) {
     return strcat(str, "\r\n\0");
 }
 
-string encode_simple(Message *msg) {
+string encode_simple(OutgoingMessage *msg) {
     // type sig + crlf + blob size
     string encoded = malloc(1 + 2 + msg->data.blob.size + 1);
 
@@ -36,7 +36,7 @@ string encode_simple(Message *msg) {
     return to_line(encoded);
 }
 
-string encode_bulk(Message *msg) {
+string encode_bulk(OutgoingMessage *msg) {
     // type sig + crlf + blob size
     string encoded = malloc(1 + 2 + msg->data.blob.size + 1);
 
@@ -52,7 +52,7 @@ string encode_bulk(Message *msg) {
     return to_line(encoded);
 }
 
-string encode_aggregate(Message *msg) {
+string encode_aggregate(OutgoingMessage *msg) {
     // type sig + crlf + blob size
     string encoded = malloc(1 + 2 + msg->data.blob.size + 1);
 
@@ -72,7 +72,7 @@ string encode_aggregate(Message *msg) {
     return encoded;
 }
 
-string resp_encode(Message *msg) {
+string resp_encode(OutgoingMessage *msg) {
 
     switch (msg->category) {
         case RESP_SIMPLE:           return encode_simple(msg);
