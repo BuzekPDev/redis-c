@@ -1,6 +1,9 @@
+#include "resp/encoder.h"
+#include "resp/decoder.h"
+#include "commands/command-types.h"
+#include "commands/command.h"
 #include "events.h"
-#include "resp.h"
-#include "instruction.h"
+#include "resp/resp-types.h"
 #include "tcp.h"
 #include <asm-generic/errno.h>
 #include <asm-generic/socket.h>
@@ -14,31 +17,12 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include "commands/debug.h"
+#include "commands/init.h"
 
 void disable_output_buffering() {
   setbuf(stdout, NULL);
   setbuf(stderr, NULL);
-}
-
-void print_string(RespMessage *msg) {
-    printf(
-        "Message\n  .type: \"%d\"\n  .status: \"%d\"\n  .as\n   .string\n    .value: \"%s\"\n    .length: %d\n",
-        msg->type,
-        msg->status,
-        msg->as.string.value,
-        msg->as.string.length
-    );
-}
-
-void print_array(RespMessage *msg) {
-    printf("Message\n  .type: \"%d\"\n  .as\n   .array\n    .items: [\n", msg->type);
-    for (int i = 0; i < msg->as.array.count; i++) {
-        printf("    ");
-        print_string(&msg->as.array.items[i]);
-    }
-    printf("    ]\n");
-    printf("    .count: %d\n", msg->as.array.count);
-    printf("    .status: %d\n", msg->status);
 }
 
 int handleClient(RedevConnection *conn) {
@@ -64,22 +48,25 @@ int handleClient(RedevConnection *conn) {
 
     buff[bytes_read] = '\0';
 
-    ParseState state = {
-        .str = buff,
-        .cursor = 0
-    };
+    printf("\n\nINPUT:\n%s\n\n", buff);
 
-    RespMessage msg = resp_decode(&state);
+    Input input = resp_input(buff);
+    IncomingMessage incoming = decode_incoming(&input);
 
     // if (msg.type == RESP_ARRAY) {
     //     print_array(&msg);
     // } else {
     //     print_string(&msg);
     // }
+    //
+    Command cmd = command(&incoming);
 
-    char *response = resp_execute(&msg);
+    print_cmd(&cmd);
+    OutgoingMessage outgoing = cmd.def->handler(cmd.args);
 
-    // printf("%s", response);
+    string response = resp_encode(&outgoing);
+
+    printf("\n\nResponse: \n%s\n\n", response);
 
     send(conn->fd, response, strlen(response), 0);
 
@@ -119,6 +106,7 @@ int handleServer(RedevConnection *conn) {
 
 int main() {
   disable_output_buffering();
+  init_commands();
 
   // You can use print statements as follows for debugging, they'll be visible
   // when running tests.
@@ -161,76 +149,7 @@ int main() {
 
   redev_poll();
 
-  /**
-   * Fill max connection count
-   */
-  // int connections[FD_SETSIZE];
-  // for (int i = 0; i < FD_SETSIZE; i++) {
-  //     connections[i] = -1;
-  // }
-
-  // while (1) {
-  //     fd_set set;
-  //     FD_ZERO(&set);           /* clear the set */
-  //     FD_SET(server_fd, &set); /* add our file descriptor to the set */
-  //     int max_fd = server_fd;
-
-  //     timeout.tv_sec = 30;
-  //     timeout.tv_usec = 0;
-
-  //     for (int i = 0; i < FD_SETSIZE; i++) {
-  //         int connection = connections[i];
-  //         if (connection != -1) {
-  //             FD_SET(connection, &set);
-  //             if (connection > max_fd) {
-  //                 max_fd = connection;
-  //             }
-  //         }
-  //     }
-
-
-
-  //   int rv = select(max_fd+1, &set, NULL, NULL, &timeout);
-
-  //   if (rv == -1) {
-  //     printf("Error occured");
-  //     perror("select");
-  //     return 1;
-  //   } else if (rv == 0) {
-  //     printf("TCP Connection timed out");
-  //     continue;
-  //   }
-
-  //   if (FD_ISSET(server_fd, &set)) {
-  //     client_fd = tcp_accept(server_fd, (struct sockaddr *)&client_addr,
-  //                            client_addr_len);
-
-  //     if (client_fd == -1) {
-  //       return 1;
-  //     }
-
-  //     // Save the new client into the first available slot
-  //     for (int i = 0; i < FD_SETSIZE; i++) {
-  //       if (connections[i] == -1) {
-  //           connections[i] = client_fd;
-  //           break;
-  //       }
-  //     }
-  //   }
-
-  //   int fd;
-
-  //   for (int i = 0; i < FD_SETSIZE; i++) {
-  //       fd = connections[i];
-  //       if (fd == -1 || FD_ISSET(fd, &set) == 0) continue;
-  //       char *buffer[1024];
-
-  //       ssize_t bytes_read = recv(fd, buffer, sizeof(buffer) - 1, 0);
-  //       tcp_send(fd, response);
-  //   }
-  // }
-
-  // close(server_fd);
+  close(server_id);
 
   return 0;
 }
