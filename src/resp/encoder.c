@@ -21,52 +21,81 @@ string to_line(string str) {
 }
 
 string encode_simple(OutgoingMessage *msg) {
-    // type sig + crlf + blob size
-    string encoded = malloc(1 + 2 + msg->data.blob.size + 1);
-
     string sig = type_signature(msg->type);
-
     if (!sig) {
-        return "-INVALID_SIGNATURE\r\n";
+        return strdup("-INVALID_SIGNATURE\r\n");
     }
 
-    strcat(encoded, sig);
-    strcat(encoded, msg->data.blob.data);
+    int len = msg->data.blob.size;
+    // sig (1) + data (len) + "\r\n" (2) + '\0' (1)
+    size_t total = 1 + (size_t)len + 2 + 1;
+    string encoded = malloc(total);
+    if (!encoded) {
+        return NULL;
+    }
 
-    return to_line(encoded);
+    encoded[0] = sig[0];
+    memcpy(encoded + 1, msg->data.blob.data, (size_t)len);
+    memcpy(encoded + 1 + len, "\r\n", 3); // includes '\0'
+    return encoded;
 }
 
 string encode_bulk(OutgoingMessage *msg) {
-    // type sig + crlf + blob size
-    string encoded = malloc(1 + 2 + msg->data.blob.size + 1);
-
     string sig = type_signature(msg->type);
-
     if (!sig) {
-        return "-INVALID_SIGNATURE\r\n";
+        return strdup("-INVALID_SIGNATURE\r\n");
     }
 
-    sprintf(encoded, "%s%d\r\n", sig, msg->data.blob.size);
-    strcat(encoded, msg->data.blob.data);
+    int len = msg->data.blob.size;
+    int header_len = snprintf(NULL, 0, "%s%d\r\n", sig, len);
+    // header + payload + "\r\n" + '\0'
+    size_t total = (size_t)header_len + (size_t)len + 2 + 1;
+    string encoded = malloc(total);
+    if (!encoded) {
+        return NULL;
+    }
 
-    return to_line(encoded);
+    snprintf(encoded, total, "%s%d\r\n", sig, len);
+    memcpy(encoded + header_len, msg->data.blob.data, (size_t)len);
+    memcpy(encoded + header_len + len, "\r\n", 3); // includes '\0'
+    return encoded;
 }
 
 string encode_aggregate(OutgoingMessage *msg) {
-    // type sig + crlf + blob size
-    string encoded = malloc(1 + 2 + msg->data.blob.size + 1);
-
     string sig = type_signature(msg->type);
-
     if (!sig) {
-        return "-INVALID_SIGNATURE\r\n";
+        return strdup("-INVALID_SIGNATURE\r\n");
     }
 
-    sprintf(encoded, "%s%d\r\n", sig, msg->data.blob.size);
+    int count = msg->data.array.length;
+    int header_len = snprintf(NULL, 0, "%s%d\r\n", sig, count);
+    size_t used = (size_t)header_len;
+    string encoded = malloc(used + 1);
+    if (!encoded) {
+        return NULL;
+    }
 
-    for (int i = 0; i < msg->data.array.length; i++) {
+    snprintf(encoded, used + 1, "%s%d\r\n", sig, count);
+
+    for (int i = 0; i < count; i++) {
         string item = resp_encode(&msg->data.array.items[i]);
-        strcat(encoded, item);
+        if (!item) {
+            free(encoded);
+            return NULL;
+        }
+
+        size_t item_len = strlen(item);
+        string grown = realloc(encoded, used + item_len + 1);
+        if (!grown) {
+            free(item);
+            free(encoded);
+            return NULL;
+        }
+
+        encoded = grown;
+        memcpy(encoded + used, item, item_len + 1);
+        used += item_len;
+        free(item);
     }
 
     return encoded;
@@ -78,8 +107,6 @@ string resp_encode(OutgoingMessage *msg) {
         case RESP_SIMPLE:           return encode_simple(msg);
         case RESP_BULK:             return encode_bulk(msg);
         case RESP_AGGREGATE:        return encode_aggregate(msg);
+        default:                    return NULL;
     }
-
-    // invalid message category
-    return NULL;
 }
