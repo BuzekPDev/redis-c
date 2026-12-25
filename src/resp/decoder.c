@@ -38,6 +38,7 @@ string take_bytes(Input *input, int bytes) {
     if (bytes > strlen(input->str)) {
         buff = input->str;
         input->str += bytes;
+        input->length -= bytes;
         return buff;
     }
 
@@ -80,6 +81,8 @@ string take_line(Input *input) {
             if (input->str[i + 1] == '\n') {
                 string buff = take_bytes(input, i);
                 take_bytes(input, 2);
+
+                input->length -= i + 1;
 
                 return buff;
             }
