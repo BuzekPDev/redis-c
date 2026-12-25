@@ -19,6 +19,7 @@
 #include <unistd.h>
 #include "commands/debug.h"
 #include "commands/init.h"
+#include "resp/debug.h"
 
 void disable_output_buffering() {
   setbuf(stdout, NULL);
@@ -36,6 +37,7 @@ int handleClient(RedevConnection *conn) {
         conn->should_delete = 1;
         return 0;
     }
+
     if (bytes_read < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             return 0; // Nothing to read right now
@@ -53,20 +55,17 @@ int handleClient(RedevConnection *conn) {
     Input input = resp_input(buff);
     IncomingMessage incoming = decode_incoming(&input);
 
-    // if (msg.type == RESP_ARRAY) {
-    //     print_array(&msg);
-    // } else {
+    // print_incoming(&incoming);
+
     //     print_string(&msg);
-    // }
-    //
     Command cmd = command(&incoming);
 
-    print_cmd(&cmd);
+    // print_cmd(&cmd);
     OutgoingMessage outgoing = cmd.def->handler(cmd.args);
 
     string response = resp_encode(&outgoing);
 
-    printf("\n\nResponse: \n%s\n\n", response);
+    // printf("\n\nResponse: \n%s\n\n", response);
 
     send(conn->fd, response, strlen(response), 0);
 
@@ -149,7 +148,7 @@ int main() {
 
   redev_poll();
 
-  close(server_id);
+  close(server_fd);
 
   return 0;
 }
