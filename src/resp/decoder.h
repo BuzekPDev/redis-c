@@ -25,14 +25,7 @@ int parse_length(string line);
 
 Input resp_input(string str);
 
-Message resp_decode(Input *input);
-
-Message decode_simple(Input *input);
-Message decode_bulk(Input *input);
-Message decode_aggregate(Input *input);
-
-Message resp_decode(Input *input);
-
-Message decode_incoming(Input *input);
+RespBlob decode_bulk(Input *input);
+IncomingMessage decode_incoming(Input *input);
 
 #endif

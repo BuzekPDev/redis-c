@@ -5,17 +5,6 @@
 #include "../utils/string.h"
 #include "resp-types.h"
 
-Message err_msg(string errmsg) {
-    return (Message) {
-        .type = RESP_SIMPLE_ERROR,
-        .category = RESP_SIMPLE,
-        .data.blob = {
-            .data = errmsg,
-            .size = strlen(errmsg)
-        }
-    };
-}
-
 int match_category(char c) {
     switch (c) {
         case '+':           return RESP_SIMPLE;
@@ -76,13 +65,13 @@ string take_line(Input *input) {
     for (int i = 0; i < input->length ;i++) {
         // null ptr
         if (input->str == NULL) {
-            printf("take_line: null_ptr\n");
+            printf("take_line: null_ptr\n\n");
             break;
         }
 
         // too far
         if (i > input->length) {
-            printf("take_line: len_overflow\n");
+            printf("take_line: len_overflow\n\n");
             break;
         }
 
@@ -95,12 +84,12 @@ string take_line(Input *input) {
                 return buff;
             }
 
-            printf("take_line: missing_crlf\n");
+            printf("take_line: missing_crlf\n\n");
             break;
         }
     }
 
-    printf("take_line: unknown_err\n");
+    printf("take_line: unknown_err\n\n");
 
     return NULL;
 }
@@ -122,151 +111,108 @@ Input resp_input(string str) {
     };
 }
 
-Message decode_simple(Input *input) {
-    string line = take_line(input);
-
-    // invalid line
-    if (!line) {
-        return err_msg("INVALID_LINE");
-    }
-
-    int type = match_type(line[0]);
-
-    // invalid type
-    if (type == RESP_SYNTAX_ERR) {
-        return err_msg("INVALID_TYPE");
-    }
-
-    // increment ptr
-    line++;
-
-    Message msg = {
-        .category = RESP_SIMPLE,
-        .type = RESP_SIMPLE_STRING,
-        .data.blob.data = line,
-        .data.blob.size = strlen(line)
+IncomingMessage err_msg(string errmsg) {
+    return (IncomingMessage) {
+        .error = errmsg,
+        .length = -1
     };
-
-    return msg;
 }
 
-Message decode_bulk(Input *input) {
+RespBlob err_blob(string msg) {
+    return (RespBlob) {
+        .data = msg,
+        .size = -1
+    };
+}
+
+RespBlob decode_bulk(Input *input) {
     string len_line = take_line(input);
 
     // invalid line
     if (!len_line) {
-        return err_msg("INVALID_LINE");
+        return err_blob("INVALID_LINE\n");
     }
 
     int type = match_type(len_line[0]);
 
     // invalid type
-    if (type == RESP_SYNTAX_ERR) {
-        return err_msg("INVALID_TYPE");
+    if (type == RESP_SYNTAX_ERR || type != RESP_BULK_STRING) {
+        printf("type: %d\n", type);
+        return err_blob("INVALID_TYPE\n");
     }
 
     int len = parse_length(len_line);
 
     if (len == RESP_SYNTAX_ERR) {
-        return err_msg("INVALID_LENGTH");
-    }
-
-    if (type == RESP_BULK_STRING && len == -1) {
-        type = RESP_NULL_BULK_STRING;
+        return err_blob("INVALID_LENGTH\n");
     }
 
     string value = take_bytes(input, len);
 
     // check crlf
     if (input->str[0] != '\r') {
-        return err_msg("MISSING_CARRIAGE_RETURN");
+        return err_blob("MISSING_CARRIAGE_RETURN\n");
     }
 
     if (input->str[1] != '\n') {
-        return err_msg("MISSING_NEWLINE");
+        return err_blob("MISSING_NEWLINE\n");
     }
 
     // take 2 bytes (crlf)
     take_bytes(input, 2);
 
-    Message msg = {
-        .category = RESP_BULK,
-        .type = type,
-        .data.blob = {
-            .data = value,
-            .size = len
-        }
-    };
-
-    return msg;
-}
-
-
-Message decode_array(Input *input, int length) {
-    Message *items = malloc(sizeof(Message) * length);
-
-    for (int i = 0; i < length; i++) {
-        items[i] = resp_decode(input);
-    }
-
-    return (Message) {
-        .category = RESP_AGGREGATE,
-        .type = RESP_ARRAY,
-        .data.array = {
-            .items = items,
-            .length = length
-        }
+    return (RespBlob) {
+        .data = value,
+        .size = len
     };
 }
 
-Message decode_aggregate(Input *input) {
-    string len_line = take_line(input);
-
-    // invalid line
-    if (!len_line) {
-        return err_msg("INVALID_LINE");
-    }
-
-    int type = match_type(len_line[0]);
-
-    // invalid type
-    if (type == RESP_SYNTAX_ERR) {
-        return err_msg("INVALID_TYPE");
-    }
-
-    int len = parse_length(len_line);
-
-    if (len == RESP_SYNTAX_ERR) {
-        return err_msg("INVALID_LENGTH");
-    }
-
-    switch (type) {
-        case RESP_ARRAY:           return decode_array(input, len);
-    }
-
-    return err_msg("UNIMPLEMENTED_TYPE");
-}
-
-Message resp_decode(Input *input) {
-
+/**
+ * The server expects an array of bulk strings
+ */
+IncomingMessage decode_incoming(Input *input) {
     if (input->length <= 0) {
-        return err_msg("INVALID_INPUT_LENGTH");
+        printf("INVALID_INPUT_LENGTH\n");
     }
 
     char fbyte = input->str[0];
 
     // invalid first byte
     if (!fbyte) {
-        return err_msg("INVALID_FIRST_BYTE");
+        printf("MISSING_FIRST_BYTE\n");
     }
 
-    int category = match_category(fbyte);
-
-    switch (category) {
-        case RESP_SIMPLE:               return decode_simple(input);
-        case RESP_BULK:                 return decode_bulk(input);
-        case RESP_AGGREGATE:            return decode_aggregate(input);
+    if (fbyte != '*') {
+        printf("INVALID_FIRST_BYTE\n");
     }
 
-    return err_msg("INVALID_CATEGORY");
+    string first_line = take_line(input);
+
+    if (!first_line) {
+        printf("NO_VALID_LINES\n");
+    }
+
+    int length = parse_length(first_line);
+
+    if (length <= 0) {
+        printf("EMPTY_COMMAND\n");
+    }
+
+    RespBlob *items = malloc(sizeof(RespBlob) * length);
+    RespBlob blob;
+
+    for (int i = 0; i < length; i++) {
+        blob = decode_bulk(input);
+
+        if (blob.size == -1) {
+            return err_msg(blob.data);
+        }
+
+        items[i] = blob;
+    }
+
+    return (IncomingMessage) {
+        .items = items,
+        .length = length,
+    };
 }
