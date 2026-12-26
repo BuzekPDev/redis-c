@@ -4,23 +4,6 @@
 #include <stddef.h>
 #include "../resp/decoder.h"
 
-/**
- * A command can
- * ----------------------
- * succeed
- * fail via non-existance
- * fail via syntax error
- * fail during execution
- * be canceled (requested)
- * abort (unexpected)
- * time out
- */
-typedef enum {
-    CMD_OK,
-    CMD_NOT_FOUND_ERR, CMD_SYNTAX_ERR, CMD_EXEC_ERR,
-    CMD_CANCELLED, CMD_ABORTED, CMD_TIMEOUT_ERR
-} RedisCommandCallStatus;
-
 typedef string CommandHandler(Arguments *args);
 
 typedef struct {
