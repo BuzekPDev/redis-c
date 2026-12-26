@@ -1,9 +1,7 @@
-#include "resp/encoder.h"
 #include "resp/decoder.h"
-#include "commands/command-types.h"
 #include "commands/command.h"
 #include "events.h"
-#include "resp/resp-types.h"
+#include "server.h"
 #include "tcp.h"
 #include <asm-generic/errno.h>
 #include <asm-generic/socket.h>
@@ -11,15 +9,13 @@
 #include <netinet/in.h>
 #include <netinet/ip.h>
 #include <stdio.h>
-#include <string.h>
 #include <sys/epoll.h>
 #include <sys/select.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
-#include "commands/debug.h"
 #include "commands/init.h"
-#include "resp/debug.h"
+#include "utils/string.h"
 
 void disable_output_buffering() {
   setbuf(stdout, NULL);
@@ -27,6 +23,8 @@ void disable_output_buffering() {
 }
 
 int handleClient(RedevConnection *conn) {
+    // Client client = create_client();
+
     char buff[256];
     int bufflen = 0;
     ssize_t bytes_read = recv(conn->fd, buff, sizeof(buff) - 1, 0);
@@ -52,8 +50,8 @@ int handleClient(RedevConnection *conn) {
 
     printf("\n\nINPUT:\n%s\n\n", buff);
 
-    Input input = resp_input(buff);
-    IncomingMessage incoming = decode_incoming(&input);
+    string input = str(buff);
+    Arguments incoming = resp_decode(input);
 
     // print_incoming(&incoming);
 
@@ -61,13 +59,11 @@ int handleClient(RedevConnection *conn) {
     Command cmd = command(&incoming);
 
     // print_cmd(&cmd);
-    OutgoingMessage outgoing = cmd.def->handler(cmd.args);
-
-    string response = resp_encode(&outgoing);
+    string outgoing = cmd.handle(cmd.args);
 
     // printf("\n\nResponse: \n%s\n\n", response);
 
-    send(conn->fd, response, strlen(response), 0);
+    send(conn->fd, outgoing.value, outgoing.len, 0);
 
     // shutdown(conn->fd, SHUT_WR);
     // close(conn->fd);

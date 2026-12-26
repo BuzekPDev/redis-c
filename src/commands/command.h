@@ -21,5 +21,6 @@ typedef struct {
 Command *find_cmd(Arguments *argv);
 bool define_command(char *name, int arity, CommandHandler handle);
 
+Command command(Arguments *args);
 
 #endif

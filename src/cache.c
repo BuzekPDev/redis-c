@@ -1,6 +1,7 @@
 #include "cache.h"
 #include "utils/string.h"
 #include <string.h>
+#include <time.h>
 
 Cache cache = {
     .length = 0
@@ -24,7 +25,13 @@ CacheEntry *sc_get(string key) {
     return NULL;
 }
 
-CacheOperationStatus sc_set(string key, string value) {
+static int64_t now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+CacheOperationStatus sc_set(string key, string value, int ttl) {
     CacheEntry *entry;
 
     for (int i = 0; i < cache.length; i++) {
@@ -44,10 +51,15 @@ CacheOperationStatus sc_set(string key, string value) {
         return ERR;
     }
 
-    cache.entries[cache.length++] = (CacheEntry) {
+    CacheEntry ce = (CacheEntry){
         .key = key,
-        .value = value
+        .value = value,
+        .expires = ttl > 0,
+        .created_at = now_ms(),
+        .ttl = ttl
     };
+
+    cache.entries[cache.length++] = ce;
 
     return OK;
 }
