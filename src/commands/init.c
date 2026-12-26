@@ -1,7 +1,8 @@
-#include "connection.h"
-#include "string.h"
+
+void init_conn_cmd();
+void init_str_cmd();
 
 void init_commands() {
-    init_connection_commands();
-    init_string_commands();
+  init_conn_cmd();
+  init_str_cmd();
 };

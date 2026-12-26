@@ -1,16 +1,42 @@
 #ifndef COMMAND_H
 #define COMMAND_H
 
-#include "command-types.h"
-#include "../utils/string.h"
-#include "../resp/resp-types.h"
+#include <stddef.h>
+#include "../resp/decoder.h"
 
-void define_command(string name, CommandType type, int arity, Argument *arguments, CommandHandler *handler);
+/**
+ * A command can
+ * ----------------------
+ * succeed
+ * fail via non-existance
+ * fail via syntax error
+ * fail during execution
+ * be canceled (requested)
+ * abort (unexpected)
+ * time out
+ */
+typedef enum {
+    CMD_OK,
+    CMD_NOT_FOUND_ERR, CMD_SYNTAX_ERR, CMD_EXEC_ERR,
+    CMD_CANCELLED, CMD_ABORTED, CMD_TIMEOUT_ERR
+} RedisCommandCallStatus;
 
-Argument one_of(Argument *options);
-Argument subcommand(string subcommand);
-Argument value(string value);
+typedef string CommandHandler(Arguments *args);
 
-Command command(IncomingMessage *msg);
+typedef struct {
+    string name;
+    int arity;
+    CommandHandler *handle;
+} CommandDefinition;
+
+typedef struct {
+    string name;
+    Arguments *args;
+    CommandHandler *handle;
+} Command;
+
+Command *find_cmd(Arguments *argv);
+bool define_command(char *name, int arity, CommandHandler handle);
+
 
 #endif
