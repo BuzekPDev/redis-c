@@ -1,4 +1,4 @@
 run:
-	gcc ./entry.c ./decoder.c ./encoder.c ../utils/string.c -o ./entry
+	gcc ./entry.c ./decoder2.c ../utils/string.c -o ./entry
 	./entry
 	rm ./entry

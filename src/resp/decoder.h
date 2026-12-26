@@ -1,31 +1,24 @@
-#ifndef RESP_DECODER_H
-#define RESP_DECODER_H
+#ifndef DECODER_H
+#define DECODER_H
 
+#include <stdbool.h>
+#include <stddef.h>
 #include "../utils/string.h"
-#include <string.h>
-#include "resp-types.h"
-
-typedef enum {
-    RESP_SYNTAX_ERR = -2,
-    RESP_OK
-} DecodingStatus;
 
 typedef struct {
-    string str;
-    int length;
-} Input;
+    string *items;
+    size_t len;
+} Arguments;
 
-int match_category(char c);
-int match_type(char c);
+string take_line(string *input);
+size_t parse_len(string *line);
+bool expect(string exp, string s);
 
-int parse_len(Input *input);
-string take_line(Input *input);
-string take_bytes(Input *input, int bytes);
-int parse_length(string line);
+string decode_bs_input(string *input);
+Arguments decode_bsa_input(string *input);
+Arguments decode_inline_input(string *input);
 
-Input resp_input(string str);
+Arguments resp_decode(string input);
 
-RespBlob decode_bulk(Input *input);
-IncomingMessage decode_incoming(Input *input);
 
 #endif
