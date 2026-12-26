@@ -16,7 +16,7 @@ CacheEntry *sc_get(string key) {
             return NULL;
         }
 
-        if (strcmp(key, entry->key) == 0) {
+        if (strcmp(key.value, entry->key.value) == 0) {
             return entry;
         }
     }
@@ -34,7 +34,7 @@ CacheOperationStatus sc_set(string key, string value) {
             return ERR;
         }
 
-        if (strcmp(key, entry->key) == 0) {
+        if (strcmp(key.value, entry->key.value) == 0) {
             entry->value = value;
             return OK;
         }
