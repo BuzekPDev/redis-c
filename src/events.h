@@ -10,7 +10,6 @@ typedef int RedevHandler(struct RedevConnection *conn);
 typedef struct RedevConnection {
   int fd;
   RedevHandler *handle;
-  int should_delete;
 } RedevConnection;
 
 int redev_create();

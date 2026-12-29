@@ -58,16 +58,16 @@ int redev_poll() {
             RedevConnection *redevConn = events[i].data.ptr;
             redevConn->handle(redevConn);
 
-            if (redevConn->should_delete) {
-                epoll_ctl(
-                    epfd,
-                    EPOLL_CTL_DEL,
-                    redevConn->fd,
-                    &events[i]
-                );
+            // if (redevConn->should_delete) {
+            //     epoll_ctl(
+            //         epfd,
+            //         EPOLL_CTL_DEL,
+            //         redevConn->fd,
+            //         &events[i]
+            //     );
 
-                free(redevConn);
-            }
+            //     free(redevConn);
+            // }
         }
     }
 }
@@ -82,7 +82,6 @@ struct epoll_event create_redev_connection(
 
     conn->fd = fd;
     conn->handle = handler;
-    conn->should_delete = 0;
 
     event.data.ptr = conn;
     event.events = flags;
