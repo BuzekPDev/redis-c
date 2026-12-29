@@ -158,14 +158,16 @@ Arguments decode_bsa_input(string *input) {
 
 Arguments decode_inline_input(string *input) { return (Arguments){}; };
 
-Arguments resp_decode(string input) {
-    if (!input.len) {
+Arguments resp_decode(string *input) {
+
+    if (!input->len) {
         return (Arguments){.len = -1};
     }
 
-    if (input.value[0] == '*') {
-        return decode_bsa_input(&input);
+
+    if (input->value[0] == '*') {
+        return decode_bsa_input(input);
     }
 
-    return decode_inline_input(&input);
+    return decode_inline_input(input);
 };

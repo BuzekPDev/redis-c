@@ -18,7 +18,7 @@ string decode_bs_input(string *input);
 Arguments decode_bsa_input(string *input);
 Arguments decode_inline_input(string *input);
 
-Arguments resp_decode(string input);
+Arguments resp_decode(string *input);
 
 
 #endif
