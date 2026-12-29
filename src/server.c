@@ -3,13 +3,11 @@
 #include "commands/init.h"
 #include "events.h"
 #include "resp/decoder.h"
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #include "time.h"
-
+#include "debug.h"
 
 Server server;
 
