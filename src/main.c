@@ -1,11 +1,8 @@
-#include "resp/decoder.h"
-#include "commands/command.h"
 #include "events.h"
 #include "server.h"
 #include "tcp.h"
 #include <asm-generic/errno.h>
 #include <asm-generic/socket.h>
-#include <errno.h>
 #include <netinet/in.h>
 #include <netinet/ip.h>
 #include <stdio.h>
@@ -23,52 +20,9 @@ void disable_output_buffering() {
 }
 
 int handleClient(RedevConnection *conn) {
-    // Client client = create_client();
+    Client client = create_client(conn);
 
-    char buff[256];
-    int bufflen = 0;
-    ssize_t bytes_read = recv(conn->fd, buff, sizeof(buff) - 1, 0);
-
-    if (bytes_read == 0) {
-        // Client closed the connection cleanly
-        close(conn->fd);
-        conn->should_delete = 1;
-        return 0;
-    }
-
-    if (bytes_read < 0) {
-        if (errno == EAGAIN || errno == EWOULDBLOCK) {
-            return 0; // Nothing to read right now
-        }
-        perror("recv");
-        close(conn->fd);
-        conn->should_delete = 1;
-        return -1;
-    }
-
-    buff[bytes_read] = '\0';
-
-    printf("\n\nINPUT:\n%s\n\n", buff);
-
-    string input = str(buff);
-    Arguments incoming = resp_decode(input);
-
-    // print_incoming(&incoming);
-
-    //     print_string(&msg);
-    Command cmd = command(&incoming);
-
-    // print_cmd(&cmd);
-    string outgoing = cmd.handle(cmd.args);
-
-    // printf("\n\nResponse: \n%s\n\n", response);
-
-    send(conn->fd, outgoing.value, outgoing.len, 0);
-
-    // shutdown(conn->fd, SHUT_WR);
-    // close(conn->fd);
-
-    // conn->should_delete = 1;
+    call(&client);
 
     return 0;
 }
@@ -101,8 +55,8 @@ int handleServer(RedevConnection *conn) {
 
 int main() {
   disable_output_buffering();
-  init_commands();
 
+  start_server();
   // You can use print statements as follows for debugging, they'll be visible
   // when running tests.
   printf("Logs from your program will appear here!\n");
